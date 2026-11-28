@@ -21,6 +21,11 @@ The calculator now includes a comprehensive settings system where users can conf
 - **Important**: Mortgage insurance is automatically disabled when down payment is 20% or more
 - The field is visually greyed out and ignored in calculations when not applicable
 
+### Future Affordability Defaults
+- **Annual Income Growth**: Default annual growth rate for net monthly income (%) — default `3%`, bounds `[-50, 50]`
+- **Annual Inflation / Living-Expense Growth**: Default annual inflation rate for non-housing living expenses, fixed-dollar property costs (unless overridden), and Today's Dollars deflation (%) — default `2.5%`, bounds `[-50, 50]`
+- **Annual Rent Growth**: Default annual growth rate for rental income (%) — default `2.5%`, bounds `[-50, 50]`
+
 ## How It Works
 
 ### Settings Persistence

@@ -1,0 +1,192 @@
+<mat-expansion-panel [expanded]="budget() !== null">
+  <mat-expansion-panel-header>
+    <mat-panel-title>Future affordability</mat-panel-title>
+  </mat-expansion-panel-header>
+
+  @if (budget() === null) {
+    <p class="callout">
+      Set up your budget to project future affordability.
+      <a routerLink="/budget">Set Budget</a>
+    </p>
+  } @else {
+    <div class="affordability-body">
+      <form class="controls" [formGroup]="form" aria-label="Future affordability assumptions">
+        <div class="rate-fields">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Income growth (%)</mat-label>
+            <input matInput type="number" step="any" inputMode="decimal"
+              [min]="rateMin" [max]="rateMax" formControlName="incomeGrowthPct"
+              [errorStateMatcher]="errorMatcher" required>
+            <span matTextSuffix>%</span>
+            @if (form.controls.incomeGrowthPct.hasError('required')) {
+              <mat-error>Enter a value.</mat-error>
+            } @else {
+              <mat-error>Enter a number from {{ rateMin }} to {{ rateMax }}.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Inflation / living expense growth (%)</mat-label>
+            <input matInput type="number" step="any" inputMode="decimal"
+              [min]="rateMin" [max]="rateMax" formControlName="inflationPct"
+              [errorStateMatcher]="errorMatcher" required>
+            <span matTextSuffix>%</span>
+            @if (form.controls.inflationPct.hasError('required')) {
+              <mat-error>Enter a value.</mat-error>
+            } @else {
+              <mat-error>Enter a number from {{ rateMin }} to {{ rateMax }}.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Rent growth (%)</mat-label>
+            <input matInput type="number" step="any" inputMode="decimal"
+              [min]="rateMin" [max]="rateMax" formControlName="rentGrowthPct"
+              [errorStateMatcher]="errorMatcher" required>
+            <span matTextSuffix>%</span>
+            @if (form.controls.rentGrowthPct.hasError('required')) {
+              <mat-error>Enter a value.</mat-error>
+            } @else {
+              <mat-error>Enter a number from {{ rateMin }} to {{ rateMax }}.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Property expense growth (%)</mat-label>
+            <input matInput type="number" step="any" inputMode="decimal"
+              [min]="rateMin" [max]="rateMax" formControlName="propertyExpenseGrowthPct"
+              placeholder="Same as inflation" [errorStateMatcher]="errorMatcher">
+            <span matTextSuffix>%</span>
+            <mat-error>Enter a number from {{ rateMin }} to {{ rateMax }}.</mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-group">
+            <span class="toggle-label" id="horizon-label">Horizon (years)</span>
+            <mat-button-toggle-group aria-labelledby="horizon-label"
+              [value]="horizonYears()" (change)="horizonYears.set($event.value)">
+              @for (years of horizonOptions; track years) {
+                <mat-button-toggle [value]="years">{{ years }}</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+          </div>
+
+          <div class="toggle-group">
+            <span class="toggle-label" id="basis-label">Dollar basis</span>
+            <mat-button-toggle-group aria-labelledby="basis-label"
+              [value]="basis()" (change)="basis.set($event.value)">
+              <mat-button-toggle value="real">Today's dollars</mat-button-toggle>
+              <mat-button-toggle value="nominal">Nominal dollars</mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+
+          <button mat-button type="button" class="reset-btn" (click)="resetToDefaults()">
+            Reset to defaults
+          </button>
+        </div>
+      </form>
+
+      @if (formInvalid()) {
+        <p class="notice" role="status">Showing last valid projection.</p>
+      }
+
+      @if (invalidPropertyCount(); as invalidCount) {
+        <p class="notice" role="status">
+          {{ invalidCount === 1
+            ? '1 property has incomplete inputs and is excluded.'
+            : invalidCount + ' properties have incomplete inputs and are excluded.' }}
+        </p>
+      }
+
+      @if (breakEvenNotes().length) {
+        <div class="breakeven-notes">
+          @for (note of breakEvenNotes(); track note.name) {
+            <p class="breakeven-note" [class.surplus]="note.tone === 'surplus'" [class.deficit]="note.tone === 'deficit'">
+              @if (secondary()) { <strong>{{ note.name }}:</strong> } {{ note.text }}
+            </p>
+          }
+        </div>
+      }
+
+      <div class="milestone-strip" aria-label="Future affordability milestones">
+        @for (card of milestones(); track card.year) {
+          <article class="milestone-card">
+            <h3>Year {{ card.year }} · {{ basisLabel() }}</h3>
+            @if (secondary(); as other) {
+              <dl class="comparison-values">
+                <div>
+                  <dt>{{ primary().name }}</dt>
+                  <dd [class.surplus]="card.primaryTone === 'surplus'" [class.deficit]="card.primaryTone === 'deficit'">
+                    {{ card.primaryValue }} / mo
+                    <small>{{ card.primaryLabel }}</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ other.name }}</dt>
+                  <dd [class.surplus]="card.secondaryTone === 'surplus'" [class.deficit]="card.secondaryTone === 'deficit'">
+                    {{ card.secondaryValue }} / mo
+                    <small>{{ card.secondaryLabel }}</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Difference (B − A)</dt>
+                  <dd [class.surplus]="card.deltaTone === 'surplus'" [class.deficit]="card.deltaTone === 'deficit'">
+                    {{ card.deltaValue }} / mo
+                  </dd>
+                </div>
+              </dl>
+            } @else {
+              <p class="milestone-value"
+                [class.surplus]="card.primaryTone === 'surplus'"
+                [class.deficit]="card.primaryTone === 'deficit'">
+                {{ card.primaryValue }} / mo
+                <small>{{ card.primaryLabel }}</small>
+              </p>
+            }
+          </article>
+        }
+      </div>
+
+      <app-cartesian-chart kind="line" [title]="chartTitle()" [labels]="chartLabels()"
+        [series]="chartSeries()" [tooltipFooter]="tooltipFooter" />
+
+      <details class="year-table-details">
+        <summary>Year-by-year values</summary>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Year-by-year monthly budget fit">
+          <table [class.with-comparison]="secondary()">
+            <caption>Monthly budget fit by year</caption>
+            <thead>
+              <tr>
+                <th scope="col">Year</th>
+                <th scope="col">{{ primary().name }}</th>
+                @if (secondary(); as other) {
+                  <th scope="col">{{ other.name }}</th>
+                  <th scope="col">Difference (B − A)</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of tableRows(); track row.year) {
+                <tr>
+                  <th scope="row">Year {{ row.year }}</th>
+                  <td [class.surplus]="row.primaryTone === 'surplus'" [class.deficit]="row.primaryTone === 'deficit'">
+                    {{ row.primaryFormatted }}
+                  </td>
+                  @if (row.secondaryFormatted !== null) {
+                    <td [class.surplus]="row.secondaryTone === 'surplus'" [class.deficit]="row.secondaryTone === 'deficit'">
+                      {{ row.secondaryFormatted }}
+                    </td>
+                    <td [class.surplus]="row.deltaTone === 'surplus'" [class.deficit]="row.deltaTone === 'deficit'">
+                      {{ row.deltaFormatted }}
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  }
+</mat-expansion-panel>

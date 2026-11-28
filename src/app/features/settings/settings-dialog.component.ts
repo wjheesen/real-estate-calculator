@@ -74,6 +74,14 @@ export class SettingsDialogComponent {
         { key: 'sellingCostsPercentage', label: 'Selling costs', unit: '%' },
       ],
     },
+    {
+      title: 'Future affordability defaults',
+      fields: [
+        { key: 'annualIncomeGrowthPercentage', label: 'Annual income growth', unit: '%' },
+        { key: 'annualInflationPercentage', label: 'Annual inflation / living-expense growth', unit: '%' },
+        { key: 'annualRentGrowthPercentage', label: 'Annual rent growth', unit: '%' },
+      ],
+    },
   ];
   protected readonly form = new FormGroup({
     ...(Object.fromEntries(calculationSettings.map((key) => [

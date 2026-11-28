@@ -43,9 +43,51 @@ describe('SettingsStore', () => {
     for (const partial of [
       { interestRate: 101 }, { appreciationPercentage: -51 }, { termInYears: 1.5 },
       { paymentsPerYear: 0 }, { sellingCostsPercentage: 26 }, { interestRate: Infinity },
+      { annualIncomeGrowthPercentage: 51 }, { annualInflationPercentage: -51 }, { annualRentGrowthPercentage: NaN },
     ]) {
       await expectAsync(store.save(partial)).toBeRejectedWithError(RangeError);
     }
+    expect(await db.getSettings()).toEqual({ key: 'app-settings', ...DEFAULT_PLANNER_SETTINGS });
+  });
+
+  it('merges future affordability defaults for pre-T-15 records, persists zero, and resets all 14 values plus theme', async () => {
+    await db.transaction('settings', 'readwrite', (records) => records.put({
+      key: 'app-settings',
+      interestRate: 7,
+      downPaymentPercentage: 15,
+      termInYears: 20,
+      paymentsPerYear: 12,
+      operatingExpensesPercentage: 8,
+      capitalExpendituresPercentage: 4,
+      mortgageInsuranceRatePercentage: 0.75,
+      appreciationPercentage: 2,
+      plannedHoldPeriodYears: 15,
+      sellingCostsPercentage: 5,
+      defaultStrOccupancyPercentage: 70,
+      themeMode: 'dark',
+    }));
+    await store.load();
+    expect(store.settings()).toEqual(jasmine.objectContaining({
+      interestRate: 7,
+      themeMode: 'dark',
+      annualIncomeGrowthPercentage: 3,
+      annualInflationPercentage: 2.5,
+      annualRentGrowthPercentage: 2.5,
+    }));
+
+    await store.save({
+      annualIncomeGrowthPercentage: 0,
+      annualInflationPercentage: 0,
+      annualRentGrowthPercentage: 0,
+    });
+    expect(store.settings()).toEqual(jasmine.objectContaining({
+      annualIncomeGrowthPercentage: 0,
+      annualInflationPercentage: 0,
+      annualRentGrowthPercentage: 0,
+    }));
+
+    await store.resetToDefaults();
+    expect(store.settings()).toEqual(jasmine.objectContaining(DEFAULT_PLANNER_SETTINGS));
     expect(await db.getSettings()).toEqual({ key: 'app-settings', ...DEFAULT_PLANNER_SETTINGS });
   });
 

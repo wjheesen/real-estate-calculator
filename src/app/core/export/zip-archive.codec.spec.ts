@@ -95,6 +95,56 @@ describe('the schema 2 archive codecs', () => {
     expect(decodeSettings(encodeSettings(state.settings))).toEqual(state.settings);
     expect(decodeSettings('\ufeffinterestRate\n0\n')).toEqual({ ...DEFAULT_PLANNER_SETTINGS, interestRate: 0 });
 
+    const settingsCsv = encodeSettings({
+      ...state.settings,
+      annualIncomeGrowthPercentage: 0,
+      annualInflationPercentage: 2.5,
+      annualRentGrowthPercentage: 4,
+    });
+    const settingsHeader = settingsCsv.split('\r\n')[0].split(',');
+    expect(settingsHeader).toEqual([
+      'interestRate', 'downPaymentPercentage', 'termInYears', 'paymentsPerYear',
+      'operatingExpensesPercentage', 'capitalExpendituresPercentage', 'mortgageInsuranceRatePercentage',
+      'appreciationPercentage', 'plannedHoldPeriodYears', 'sellingCostsPercentage',
+      'defaultStrOccupancyPercentage',
+      'annualIncomeGrowthPercentage', 'annualInflationPercentage', 'annualRentGrowthPercentage',
+      'themeMode',
+    ]);
+    expect(decodeSettings(settingsCsv)).toEqual({
+      ...state.settings,
+      annualIncomeGrowthPercentage: 0,
+      annualInflationPercentage: 2.5,
+      annualRentGrowthPercentage: 4,
+    });
+
+    const legacy12Col = [
+      'interestRate,downPaymentPercentage,termInYears,paymentsPerYear,operatingExpensesPercentage,'
+        + 'capitalExpendituresPercentage,mortgageInsuranceRatePercentage,appreciationPercentage,'
+        + 'plannedHoldPeriodYears,sellingCostsPercentage,defaultStrOccupancyPercentage,themeMode',
+      '7,15,20,12,8,4,0.75,2,15,5,70,dark',
+      '',
+    ].join('\r\n');
+    expect(decodeSettings(legacy12Col)).toEqual({
+      interestRate: 7,
+      downPaymentPercentage: 15,
+      termInYears: 20,
+      paymentsPerYear: 12,
+      operatingExpensesPercentage: 8,
+      capitalExpendituresPercentage: 4,
+      mortgageInsuranceRatePercentage: 0.75,
+      appreciationPercentage: 2,
+      plannedHoldPeriodYears: 15,
+      sellingCostsPercentage: 5,
+      defaultStrOccupancyPercentage: 70,
+      annualIncomeGrowthPercentage: 3,
+      annualInflationPercentage: 2.5,
+      annualRentGrowthPercentage: 2.5,
+      themeMode: 'dark',
+    });
+    expect(() => decodeSettings('annualIncomeGrowthPercentage\n51\n')).toThrowError(/annualIncomeGrowthPercentage/);
+    expect(() => decodeSettings('annualInflationPercentage\n-51\n')).toThrowError(/annualInflationPercentage/);
+    expect(() => decodeSettings('annualRentGrowthPercentage\nNaN\n')).toThrowError(/annualRentGrowthPercentage/);
+
     const csv = writeCsv(['tiny', 'large', 'description'], [[1e-11, 1e22, 'A "quote", and a\r\nline break']]);
     const { rows } = readCsv(csv, 'values.csv');
     expect(rows[0].number('tiny')).toBe(1e-11);

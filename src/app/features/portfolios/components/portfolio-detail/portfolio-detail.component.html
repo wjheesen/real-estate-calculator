@@ -38,6 +38,12 @@
       <app-portfolio-comparison [primary]="figure" [secondary]="secondary()" />
     }
 
+    <app-portfolio-future-affordability
+      [primary]="current"
+      [secondary]="secondaryPortfolio()"
+      [properties]="allProperties()"
+      [budget]="savedBudget()" />
+
     <section class="properties">
       <h2>Properties</h2>
       @if (properties().length) {

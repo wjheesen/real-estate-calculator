@@ -13,6 +13,9 @@ const calculationDefaults = {
   plannedHoldPeriodYears: 10,
   sellingCostsPercentage: 6,
   defaultStrOccupancyPercentage: 65,
+  annualIncomeGrowthPercentage: 3,
+  annualInflationPercentage: 2.5,
+  annualRentGrowthPercentage: 2.5,
 };
 
 export type CalculationSetting = keyof typeof calculationDefaults;
@@ -45,6 +48,9 @@ export const settingBounds: Readonly<Record<CalculationSetting, SettingBounds>> 
   plannedHoldPeriodYears: { min: 1, max: 50, integer: true },
   sellingCostsPercentage: { min: 0, max: 25 },
   defaultStrOccupancyPercentage: { min: 0, max: 100 },
+  annualIncomeGrowthPercentage: { min: -50, max: 50 },
+  annualInflationPercentage: { min: -50, max: 50 },
+  annualRentGrowthPercentage: { min: -50, max: 50 },
 };
 
 export function isValidSetting(key: CalculationSetting, value: unknown): value is number {
